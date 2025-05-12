@@ -6,7 +6,10 @@ from datetime import datetime, timedelta
 import time
 from googleapiclient.errors import HttpError
 from django.http import JsonResponse
-from .models import TrailerSelection
+from .models import TrailerSelection, WorkDay
+from django.contrib.messages import get_messages
+from django.http import JsonResponse
+
 
 
 # Google Sheets Setup
@@ -26,9 +29,16 @@ sheet = client.open_by_key(SPREADSHEET_ID).sheet1  # First sheet
 
 def views_sheetprint(request):
     
+    session_data = request.session.items()
+    print("Session keys:", request.session.keys())
     try:
         trailer_counts = request.session.get("trailer_counts", {})
         coffee_data = request.session.get("coffee_data", {})
+        
+        if not trailer_counts or not coffee_data:
+            messages.error(request, "Please complete previous steps first.")
+            return redirect("views_sheetprint")
+
         if request.method == "POST":
             start_date_str = request.POST.get("start_date")
             end_date_str = request.POST.get("end_date")
@@ -111,17 +121,19 @@ def views_sheetprint(request):
             time.sleep(1)
 
             success_message = "Google Sheet updated successfully!"
+            existing_messages = [m.message for m in get_messages(request)]
             if success_message not in existing_messages:
                 messages.success(request, success_message)
 
             messages.success(request, {"message": success_message})
-            return redirect("upload_bank", {
-                                "trailer_counts": trailer_counts,
-                                "coffee_data": coffee_data,
-                                })
+            request.session["trailer_counts"] = trailer_counts
+            request.session["coffee_data"] = coffee_data
+            request.session.modified = True
+            return redirect("upload_bank")
 
         return render(request, "views_sheetprint.html", {
-                                "trailer_counts": trailer_counts,
+                                "trailer_counts": request.session.get("trailer_counts", {}),
+                                "session_data": dict(session_data),
                                 "coffee_data": coffee_data,
                                 })
     except HttpError as e:

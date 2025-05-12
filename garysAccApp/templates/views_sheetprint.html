@@ -64,7 +64,16 @@
             {% endfor %}
         </tbody>
     </table>
-
+    {% if session_data.items %}
+    <h1>Session Test</h1>
+    <ul>
+        {% for key, value in session_data.items %}
+            <li>{{ key }}: {{ value }}</li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>No session data available.</p>
+{% endif %}
     {% else %}
         <p>No trailers found.</p>
     {% endif %}
