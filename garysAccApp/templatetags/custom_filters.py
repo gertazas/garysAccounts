@@ -1,4 +1,5 @@
 from django import template
+import random
 
 register = template.Library()
 
@@ -37,3 +38,17 @@ def get_index(lst, idx):
         return lst[int(idx)]
     except (IndexError, ValueError, TypeError):
         return ""
+
+@register.filter
+# Function to get a random number between 0 and 70
+def get_random_number_70():
+    return random.randint(0, 70)
+
+@register.filter
+# Function to get a random number between 0 and 50
+def get_random_number_50():
+    return random.randint(0, 50)
+
+@register.filter
+def round_to_nearest_5(n):
+    return round(n / 5) * 5

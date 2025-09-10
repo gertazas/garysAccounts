@@ -11,7 +11,6 @@ from django.contrib.messages import get_messages
 from django.http import JsonResponse
 
 
-
 # Google Sheets Setup
 SCOPE = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -35,9 +34,9 @@ def views_sheetprint(request):
         trailer_counts = request.session.get("trailer_counts", {})
         coffee_data = request.session.get("coffee_data", {})
         
-        if not trailer_counts or not coffee_data:
-            messages.error(request, "Please complete previous steps first.")
-            return redirect("views_sheetprint")
+        # if not trailer_counts or not coffee_data:
+        #     messages.error(request, "Please complete previous steps first.")
+        #     return redirect("views_sheetprint")
 
         if request.method == "POST":
             start_date_str = request.POST.get("start_date")
@@ -78,57 +77,57 @@ def views_sheetprint(request):
 
             messages.success(request, "Google Sheet updated successfully!")
 
-            weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-            row = 2
-            trailer_counts = request.session.get("trailer_counts", {})
+            # weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+            # row = 2
+            # trailer_counts = request.session.get("trailer_counts", {})
 
-            for day in weekdays:
-                sheet.update_cell(row, 1, day)
-                sheet.format(f"A{row}", {"textFormat": {"bold": True}})
-                time.sleep(1)
+            # for day in weekdays:
+            #     sheet.update_cell(row, 1, day)
+            #     sheet.format(f"A{row}", {"textFormat": {"bold": True}})
+            #     time.sleep(1)
 
-                count = trailer_counts.get(day, 0)
+            #     count = trailer_counts.get(day, 0)
 
-                for i in range(count):
-                    sheet.update_cell(row + i, 2, f"Trailer {i + 1}")  # Column B
-                    time.sleep(1)
+            #     for i in range(count):
+            #         sheet.update_cell(row + i, 2, f"Trailer {i + 1}")  # Column B
+            #         time.sleep(1)
 
-                days_total_row = row + max(count, 1)
-                sheet.update_cell(days_total_row, 1, "Days Total")
-                time.sleep(1)
+            #     days_total_row = row + max(count, 1)
+            #     sheet.update_cell(days_total_row, 1, "Days Total")
+            #     time.sleep(1)
 
-                # Apply black border under Days Total (columns 1-6)
-                sheet.format(f"A{days_total_row}:F{days_total_row}", {"borders": {"bottom": {"style": "SOLID_THICK"}}})
+            #     # Apply black border under Days Total (columns 1-6)
+            #     sheet.format(f"A{days_total_row}:F{days_total_row}", {"borders": {"bottom": {"style": "SOLID_THICK"}}})
 
-                # Apply light grey color in columns 4-6 above the black line (same row as Days Total)
-                sheet.format(f"C{days_total_row}:F{days_total_row}", {"backgroundColor": {"red": 0.937, "green": 0.937, "blue": 0.937}})
+            #     # Apply light grey color in columns 4-6 above the black line (same row as Days Total)
+            #     sheet.format(f"C{days_total_row}:F{days_total_row}", {"backgroundColor": {"red": 0.937, "green": 0.937, "blue": 0.937}})
 
-                row = days_total_row + 1
+            #     row = days_total_row + 1
 
-            # Weeks Total in light green 3 (Google Sheets color)
-            sheet.update_cell(row, 1, "Weeks Total")
-            sheet.format(f"A{row}:B{row}", {"backgroundColor": {"red": 0.851, "green": 0.918, "blue": 0.827}})
-            time.sleep(1)
+            # # Weeks Total in light green 3 (Google Sheets color)
+            # sheet.update_cell(row, 1, "Weeks Total")
+            # sheet.format(f"A{row}:B{row}", {"backgroundColor": {"red": 0.851, "green": 0.918, "blue": 0.827}})
+            # time.sleep(1)
             
-            # Cash Load under Weeks Total in light green 2
-            sheet.update_cell(row + 1, 1, "Cash Load")
-            sheet.format(f"A{row + 1}:B{row + 1}", {"backgroundColor": {"red": 0.717, "green": 0.882, "blue": 0.804}})
-            time.sleep(1)
+            # # Cash Load under Weeks Total in light green 2
+            # sheet.update_cell(row + 1, 1, "Cash Load")
+            # sheet.format(f"A{row + 1}:B{row + 1}", {"backgroundColor": {"red": 0.717, "green": 0.882, "blue": 0.804}})
+            # time.sleep(1)
 
-            # Money Down under Cash Load in light green 2
-            sheet.update_cell(row + 2, 1, "Money Down")
-            sheet.format(f"A{row + 2}:B{row + 2}", {"backgroundColor": {"red": 0.717, "green": 0.882, "blue": 0.804}})
-            time.sleep(1)
+            # # Money Down under Cash Load in light green 2
+            # sheet.update_cell(row + 2, 1, "Money Down")
+            # sheet.format(f"A{row + 2}:B{row + 2}", {"backgroundColor": {"red": 0.717, "green": 0.882, "blue": 0.804}})
+            # time.sleep(1)
 
-            success_message = "Google Sheet updated successfully!"
-            existing_messages = [m.message for m in get_messages(request)]
-            if success_message not in existing_messages:
-                messages.success(request, success_message)
+            # success_message = "Google Sheet updated successfully!"
+            # existing_messages = [m.message for m in get_messages(request)]
+            # if success_message not in existing_messages:
+            #     messages.success(request, success_message)
 
-            messages.success(request, {"message": success_message})
-            request.session["trailer_counts"] = trailer_counts
-            request.session["coffee_data"] = coffee_data
-            request.session.modified = True
+            # messages.success(request, {"message": success_message})
+            # request.session["trailer_counts"] = trailer_counts
+            # request.session["coffee_data"] = coffee_data
+            # request.session.modified = True
             return redirect("upload_bank")
 
         return render(request, "views_sheetprint.html", {

@@ -27,21 +27,20 @@
                 {% endfor %}
             </tbody>
         </table>
-        <label class="mx-auto p-2" for="is_bank_holiday">Is this weekend Bank Holiday?</label>
-        <input type="checkbox" name="is_bank_holiday"><br>
+        <label class="mx-auto pr-2 pt-2 pb-2" for="is_bank_holiday">Mark Yes if this weekend Bank Holiday? <br>&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;YES</label>
+        <input class="p-0 m-0" type="checkbox" name="is_bank_holiday"> <br>
         <button type="submit">Next</button>
     </form>
 
     {% if session_data.items %}
-    <h1>Session Test</h1>
+    <h1>Session Test Found:</h1>
     <ul>
         {% for key, value in session_data.items %}
             <li>{{ key }}: {{ value }}</li>
         {% endfor %}
     </ul>
-{% else %}
-    <p>No session data available.</p>
-{% endif %}
+
+    {% endif %}
 
 <script>
     document.querySelector("form").onsubmit = function(event) {
