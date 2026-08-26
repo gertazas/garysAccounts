@@ -15,6 +15,10 @@ from django.http import JsonResponse, HttpResponse
 from .views_sheetprint import views_sheetprint
 from gspread.exceptions import APIError
 from .models import TrailerSelection
+from pathlib import Path
+from django.conf import settings
+from django.shortcuts import render, redirect
+from django.contrib import messages
 
 
 SCOPE = [
@@ -26,7 +30,8 @@ SCOPE = [
 SPREADSHEET_ID = '1MrGvUcus3F8fyGlqVvWYB-udybH0qNlq5JLQY2g_gMs'
 # Authorize Google Sheets
 creds = Credentials.from_service_account_file(
-    "/home/greta/projects/garysAccounts/credentials.json", scopes=SCOPE
+    Path(settings.BASE_DIR) / "credentials.json",
+    scopes=SCOPE
 )
 client = gspread.authorize(creds)
 sheet = client.open_by_key(SPREADSHEET_ID).sheet1  # First sheet
@@ -391,8 +396,8 @@ def process_final_views_sheets(request):
                 total_week_remaining += t[3]
             # time.sleep(60)
             safe_request(worksheet.update_cell, 34, 4, total_week_coffee)
-            safe_request(worksheet.update_cell, 34, 4, total_week_milkshake)
-            safe_request(worksheet.update_cell, 34, 4, total_week_remaining)
+            safe_request(worksheet.update_cell, 34, 5, total_week_milkshake)
+            safe_request(worksheet.update_cell, 34, 6, total_week_remaining)
 
         return render(request, "final_views_sheets.html", {"message": "Success!"})
 

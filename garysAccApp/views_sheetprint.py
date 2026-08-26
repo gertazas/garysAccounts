@@ -9,6 +9,11 @@ from django.http import JsonResponse
 from .models import TrailerSelection, WorkDay
 from django.contrib.messages import get_messages
 from django.http import JsonResponse
+from django.conf import settings
+from pathlib import Path
+from django.conf import settings
+from django.shortcuts import render, redirect
+from django.contrib import messages
 
 
 # =========================================================
@@ -24,7 +29,7 @@ SCOPE = [
 SPREADSHEET_ID = "1MrGvUcus3F8fyGlqVvWYB-udybH0qNlq5JLQY2g_gMs"
 
 creds = Credentials.from_service_account_file(
-    "/home/greta/projects/garysAccounts/credentials.json",
+    Path(settings.BASE_DIR) / "credentials.json",
     scopes=SCOPE
 )
 
@@ -80,6 +85,6 @@ def views_sheetprint(request):
 
         messages.success(request, "Google Sheet updated successfully!")
 
-        return redirect("views_sheetprint")
+        return redirect("final_views_sheets")
 
     return render(request, "views_sheetprint.html")
