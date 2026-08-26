@@ -8,6 +8,8 @@ class WorkDay(models.Model):
         ('Wed', 'Wednesday'),
         ('Thu', 'Thursday'),
         ('Fri', 'Friday'),
+        ('Sat', 'Saturday'),
+        ('Sun', 'Sunday'),
     ]
     
     day = models.CharField(max_length=3, choices=DAY_CHOICES, unique=True)

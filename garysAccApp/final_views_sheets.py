@@ -1,0 +1,413 @@
+import re
+import os
+import gspread
+import time
+import math
+import random
+from django.shortcuts import render
+from google.oauth2.service_account import Credentials
+from google.auth.transport.requests import Request
+from googleapiclient.errors import HttpError
+from .models import TrailerSelection
+from django.template import Context, Template
+from .templatetags.custom_filters import get_index, get_random_number_70, get_random_number_50
+from django.http import JsonResponse, HttpResponse
+from .views_sheetprint import views_sheetprint
+from gspread.exceptions import APIError
+from .models import TrailerSelection
+
+
+SCOPE = [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive.file",
+    "https://www.googleapis.com/auth/drive"
+]
+
+SPREADSHEET_ID = '1MrGvUcus3F8fyGlqVvWYB-udybH0qNlq5JLQY2g_gMs'
+# Authorize Google Sheets
+creds = Credentials.from_service_account_file(
+    "/home/greta/projects/garysAccounts/credentials.json", scopes=SCOPE
+)
+client = gspread.authorize(creds)
+sheet = client.open_by_key(SPREADSHEET_ID).sheet1  # First sheet
+client = gspread.authorize(creds)
+spreadsheet = client.open_by_key(SPREADSHEET_ID)
+
+# Get the first worksheet in the spreadsheet
+worksheet = spreadsheet.get_worksheet(0)
+
+def final_views_sheets(request):
+    trailer_counts = request.session.get("trailer_counts", {})
+    coffee_data = request.session.get("coffee_data", {})
+    return render(request, "final_views_sheets.html", {"trailer_counts": trailer_counts,
+                                                "coffee_data": coffee_data, 
+                                                "message": "Successful page load"})
+
+def safe_request(func, *args, **kwargs):
+    retries = 100
+
+    for attempt in range(retries):
+        try:
+            return func(*args, **kwargs)
+
+        except APIError as e:
+            if hasattr(e, "response") and e.response.status_code == 429:
+                wait_time = 60 if attempt == retries - 1 else (2 ** attempt) * 5
+                print(f"Quota exceeded. Waiting {wait_time}s...")
+                time.sleep(wait_time)
+            else:
+                raise
+
+        except HttpError as e:
+            if e.resp.status == 429:
+                wait_time = 60 if attempt == retries - 1 else (2 ** attempt) * 5
+                print(f"HttpError 429. Waiting {wait_time}s...")
+                time.sleep(wait_time)
+            else:
+                raise
+
+        except ConnectionAbortedError as e:
+            print(f"Connection aborted: {e}. Retrying in 60s...")
+            # time.sleep(60)
+
+    raise RuntimeError("Max retries exceeded")
+
+    return total_coffee, total_milkshake, total_remaining
+
+def process_day_trailers(day_total, trailer_selection, start_row, day_name, worksheet):
+
+    count = int(trailer_selection.trailers_count or 0)
+
+    print("FUNCTION ENTERED:", day_name)
+    print("TRAILERS COUNT:", count)
+
+    if count == 0:
+        print("NO TRAILERS FOUND - USING DEFAULT 3 (DEBUG MODE)")
+        count = 3
+
+    # IMPORTANT FIX (percentage → decimal)
+    coffee_perc = float(trailer_selection.coffee_percentage or 0) / 100
+    milkshake_perc = float(trailer_selection.milkshake_percentage or 0) / 100
+
+    # distribution
+    if count == 4:
+        percentages = [0.55, 0.18, 0.16, 0.11]
+    elif count == 3:
+        percentages = [0.65, 0.21, 0.14]
+    elif count == 2:
+        percentages = [0.7, 0.3]
+    else:
+        percentages = [1.0]
+
+    trailers = []
+
+    # =========================
+    # CALCULATE
+    # =========================
+    for perc in percentages[:count]:
+        total = round(day_total * perc)
+
+        coffee = round(total * coffee_perc)
+        milkshake = round(total * milkshake_perc)
+
+        remaining = total - (coffee + milkshake)
+
+        trailers.append([total, coffee, milkshake, remaining])
+
+    # =========================
+    # FIX ROUNDING DIFFERENCE
+    # =========================
+    diff = day_total - sum(t[0] for t in trailers)
+    trailers[-1][0] += diff
+
+    # recompute last row
+    total = trailers[-1][0]
+    coffee = round(total * coffee_perc)
+    milkshake = round(total * milkshake_perc)
+    remaining = total - (coffee + milkshake)
+
+    trailers[-1] = [total, coffee, milkshake, remaining]
+
+    # time.sleep(120)
+    # =========================
+    # WRITE TO SHEET (C → F)
+    # =========================
+    for i, t in enumerate(trailers):
+        row = start_row + i
+
+        print("WRITING:", day_name, "ROW:", row, t)
+
+        # C = total, D = coffee, E = milkshake, F = remaining
+        safe_request(worksheet.update, f"C{row}:F{row}", [t])
+
+    return trailers
+
+def process_final_views_sheets(request):
+    if getattr(request, "_processed_final_views_sheets", False):
+        print("Skipping redundant execution.")
+        return render(request, "final_views_sheets.html", {"message": "Skipped redundant execution."})
+
+    request._processed_final_views_sheets = True
+
+    print(f"Welcome to Gary Murphy's MoneyFlow Automation")
+    print(f"All data entries:\n")
+
+    creds = Credentials.from_service_account_file('credentials.json', scopes=SCOPE)
+
+    if not creds.valid:
+        if creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            creds.refresh(Request())
+
+    try:
+        client = gspread.authorize(creds)
+
+        # open spreadsheet safely
+        spreadsheet = safe_request(client.open_by_key, SPREADSHEET_ID)
+        # always use first tab (avoids Sheet1 naming errors)
+        def get_sheet():
+            return client.open_by_key(SPREADSHEET_ID).sheet1
+
+        def views_sheetprint(request):
+            sheet = get_sheet()
+
+        print("Sheet is ready! And the work begins...")
+        print("_____________________________")
+
+        def safe_float(value):
+            if value is None:
+                return 0.0
+            if isinstance(value, (int, float)):
+                return float(value)
+            value = str(value).replace("€", "").replace(",", "").strip()
+            return float(value) if value else 0.0
+        
+        data = sheet.get_all_values()
+
+        def get(r, c):
+            try:
+                return data[r - 1][c - 1]
+            except IndexError:
+                return ""
+        # =========================
+        # SUMS
+        # =========================
+        total_sum_col10 = round(sum(safe_float(get(r, 10)) for r in range(3, 17)), 2)
+        total_sum_col11 = round(sum(safe_float(get(r, 11)) for r in range(3, 17)), 2)
+        total_sum_col12 = round(sum(safe_float(get(r, 12)) for r in range(3, 17)), 2)
+        total_sum_col13 = round(sum(safe_float(get(r, 13)) for r in range(3, 17)), 2)
+        total_sum_col18 = round(sum(safe_float(get(r, 18)) for r in range(3, 23)), 2)
+
+        total_sum_wages = sum(safe_float(get(r, 10)) for r in range(22, 38))
+        total_sum_receipts = sum(safe_float(get(r, 11)) for r in range(22, 38))
+        print('total_sum_col10...13, and 18:', total_sum_col10, total_sum_col11,total_sum_col12,  total_sum_col13, '+', total_sum_col18)
+        
+        # =========================
+        # WEEK VALUES
+        # =========================
+        week_values = [
+            total_sum_col10,
+            total_sum_col11,
+            total_sum_col12,
+            total_sum_col13,
+            total_sum_col18
+        ]
+
+        week_statements_sum = round(sum(week_values), 2)
+        print('week_statements_sum:', week_statements_sum)
+
+        safe_request(worksheet.update_cell, 38, 10, total_sum_wages)
+        safe_request(worksheet.update_cell, 18, 17, total_sum_wages)
+        safe_request(worksheet.update_cell, 38, 11, total_sum_receipts)
+
+        # Update the total sums to row 17 in columns 10, 11, 12, and 13
+        safe_request(worksheet.update_cell, 17, 10, total_sum_col10)
+        safe_request(worksheet.update_cell, 17, 11, total_sum_col11)
+        safe_request(worksheet.update_cell, 17, 12, total_sum_col12)
+        safe_request(worksheet.update_cell, 17, 13, total_sum_col13)
+        # Update the total sum to row 14 in column 18
+        safe_request(worksheet.update_cell, 23, 18, total_sum_col18)
+
+        print(f'All good, loading more info...')
+
+        friday = round(total_sum_col18 * 0.33 + random.randint(0, 50), 2)
+        saturday = round(total_sum_col18 * 0.45 + random.randint(0, 70), 2)
+        sunday = round(total_sum_col18 - friday - saturday, 2)
+
+        safe_request(worksheet.update_cell, 17, 14, friday)
+        safe_request(worksheet.update_cell, 17, 15, saturday)
+        safe_request(worksheet.update_cell, 17, 16, sunday)
+
+        print("Saturday:", saturday)
+        print("Friday:", friday)
+        print("Sunday:", sunday)
+
+        total = round(total_sum_wages + total_sum_receipts + week_statements_sum, 2)
+        safe_request(worksheet.update_cell, 17, 17, week_statements_sum)
+        safe_request(worksheet.update_cell, 18, 17, total_sum_wages)
+        safe_request(worksheet.update_cell, 19, 17, total_sum_receipts)
+        safe_request(worksheet.update_cell, 20, 17, total)
+        
+        moneydown = (total + random.randrange(5, 15)) - total
+
+        cashtotal = round(total + moneydown)
+        cashdown = round(cashtotal - total, 2)
+
+        safe_request(worksheet.update_cell, 34, 2, cashtotal)
+        safe_request(worksheet.update_cell, 35, 2, total)
+        safe_request(worksheet.update_cell, 36, 2, cashdown)
+        print('cashtotal:', cashtotal, 'cashdown:', cashdown)
+        print("total:", total)
+
+        expenses_cash = float(total) - float(week_statements_sum)
+        expenses_cash = round(expenses_cash, 2)
+        print('Expenses_cash: €', expenses_cash)
+        
+        #Weeks totals:  Add 5% of expenses_cash
+
+        def expenses_cash_added(sum_column, percentage):
+            if sum_column == 0:
+                return 0
+            if sum_column < 100:
+                return sum_column
+            return round(sum_column + expenses_cash * percentage)
+        
+        monday = expenses_cash_added(total_sum_col10, 0.05)
+        tuesday = expenses_cash_added(total_sum_col11, 0.05)
+        wednesday = expenses_cash_added(total_sum_col12, 0.07)
+        thursday = expenses_cash_added(total_sum_col13, 0.13)
+        friday = expenses_cash_added(friday, 0.22)
+        sunday = expenses_cash_added(sunday, 0.18)
+        # # Monday total
+        # monday = (0 if total_sum_col10 == 0 else total_sum_col10 if total_sum_col10 < 100 else round(float(expenses_cash * 0.05) + total_sum_col10))
+
+        # #Tuesday total
+        # tuesday = (0 if total_sum_col11 == 0 else total_sum_col11 if total_sum_col11 < 100 else round(float(expenses_cash * 0.05)+ total_sum_col11))
+
+        # # Wednesday total
+        # wednesday = (0 if total_sum_col12 == 0 else total_sum_col12 if total_sum_col12 < 100 else round(float(expenses_cash * 0.07) + total_sum_col12))
+        
+        # # Thursday total
+        # thursday = (0 if total_sum_col13 == 0 else total_sum_col13 if total_sum_col13 < 100 else round(float(expenses_cash * 0.13) + total_sum_col13))
+
+        # # Friday total
+        # friday = (0 if friday == 0 else friday if friday < 100 else round(float(expenses_cash * 0.22) + friday))
+
+        # # Sunday total
+        # sunday = (0 if saturday == 0 else saturday if saturday < 100 else round(float(expenses_cash * 0.18) + sunday))
+
+        # Saturday total
+        saturday = cashtotal - monday - tuesday - wednesday - thursday - friday - sunday
+        # time.sleep(60)
+        safe_request(worksheet.update_cell, 5, 2, monday)
+        safe_request(worksheet.update_cell, 9, 2, tuesday)
+        safe_request(worksheet.update_cell, 13, 2, wednesday)
+        safe_request(worksheet.update_cell, 18, 2, thursday)
+        safe_request(worksheet.update_cell, 23, 2, friday)
+        safe_request(worksheet.update_cell, 28, 2, saturday)
+        safe_request(worksheet.update_cell, 33, 2, sunday)
+
+        print(
+                'Monday: ', monday, '€\n',
+                'Tuesday: ', tuesday, ' €\n',
+                'Wednesday: ', wednesday, ' €\n',
+                'Thursday: ', thursday, ' €\n',
+                'Friday: ', friday, ' €\n',
+                'Saturday: ', saturday, ' €\n',
+                'Sunday: ', sunday, ' €\n',
+                 )
+
+        def ensure_days():
+            for day in WorkDay.objects.all():
+                TrailerSelection.objects.get_or_create(day=day)
+
+        days_data = {
+            "Mon": monday,
+            "Tue": tuesday,
+            "Wed": wednesday,
+            "Thu": thursday,
+            "Fri": friday,
+            "Sat": saturday,
+            "Sun": sunday,
+        }
+
+        row_map = {
+            "Mon": 2,
+            "Tue": 6,
+            "Wed": 10,
+            "Thu": 14,
+            "Fri": 19,
+            "Sat": 24,
+            "Sun": 29,
+        }
+
+        # =====================================================
+        # DB CHECK
+        # =====================================================
+        queryset = TrailerSelection.objects.select_related("day").all()
+        print('queryset:', queryset)
+        print("DB COUNT:", queryset.count())
+
+        if queryset.count() == 0:
+            return render(request, "final_views_sheets.html", {
+                "message": "No data in database"
+            })
+
+        total_week_coffee = 0
+        total_week_milkshake = 0
+        total_week_remaining = 0
+        # time.sleep(60)
+        for item in queryset:
+
+            day_code = item.day.day
+            print("Processing:", day_code)
+            print("DB VALUE:", day_code, item.trailers_count)
+
+            if day_code not in days_data:
+                print("SKIP:", day_code)
+                continue
+
+            print("CALLING FUNCTION:", day_code)
+
+            process_day_trailers(
+                day_total=days_data[day_code],
+                trailer_selection=item,
+                start_row=row_map[day_code],
+                day_name=day_code,
+                worksheet=worksheet
+            )
+
+            trailers = process_day_trailers(
+                day_total=days_data[day_code],
+                trailer_selection=item,
+                start_row=row_map[day_code],
+                day_name=day_code,
+                worksheet=worksheet
+            )
+            for t in trailers:
+                total_week_coffee += t[1]
+                total_week_milkshake += t[2]
+                total_week_remaining += t[3]
+            # time.sleep(60)
+            safe_request(worksheet.update_cell, 34, 4, total_week_coffee)
+            safe_request(worksheet.update_cell, 34, 4, total_week_milkshake)
+            safe_request(worksheet.update_cell, 34, 4, total_week_remaining)
+
+        return render(request, "final_views_sheets.html", {"message": "Success!"})
+
+    except APIError as e:
+        print(f"Google Sheets API Error: {str(e)}")
+        return render(request, "final_views_sheets.html", {"message": f"Google Sheets API Error: {str(e)}"})
+
+    except HttpError as e:
+        print(f"Google API HttpError: {str(e)}")
+        return render(request, "final_views_sheets.html", {"message": f"Google API HttpError: {str(e)}"})
+
+    except ConnectionAbortedError as e:
+        print(f"Connection Aborted Error: {str(e)}")
+        return render(request, "final_views_sheets.html", {"message": f"Connection Aborted Error: {str(e)}"})
+
+    except Exception as e:
+        print(f"Unexpected Error: {str(e)}")
+        return render(request, "final_views_sheets.html", {"message": f"Unexpected Error: {str(e)}"})

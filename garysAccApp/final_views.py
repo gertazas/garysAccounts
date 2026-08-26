@@ -23,7 +23,7 @@ SCOPE = [
 SPREADSHEET_ID = '1MrGvUcus3F8fyGlqVvWYB-udybH0qNlq5JLQY2g_gMs'
 # Authorize Google Sheets
 creds = Credentials.from_service_account_file(
-    "C:/Users/greta/.vscode/garysAccounts/credentials.json", scopes=SCOPE
+    "/home/greta/projects/garysAccounts/credentials.json", scopes=SCOPE
 )
 client = gspread.authorize(creds)
 sheet = client.open_by_key(SPREADSHEET_ID).sheet1  # First sheet
@@ -239,8 +239,9 @@ def process_final_views(request):
         worksheet.update_cell(17, 15, saturday)
         # Calculate the total
         time.sleep(min_sleep_duration)
-        sunday = round(amount_row_14_col_R - saturday - friday)
-        
+        sunday = amount_row_14_col_R - saturday - friday
+        sunday = round(sunday, 2)
+
         worksheet.update_cell(17, 16, sunday)
         print("Saturday:", saturday)
         print("Friday:", friday)
@@ -532,50 +533,18 @@ def process_final_views(request):
         print('___________________')
 
 # -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        # monday_trailer2 = float(mondaytrailers[1])
-        # print('Monday trailer2 total: €', monday_trailer2)
-
-        # def calculate_and_update_mlksh2(mlsh2):
-        #     if mlsh2 < 50:
-        #         random_number = 3
-        #     elif mlsh2 < 100:
-        #         random_number = random.uniform(0, 10)
-        #     else:
-        #         random_number = random.uniform(0, 35)
-
-        #     mlksh2 = float(mlsh2 * 0.21) + random_number
-        #     mlksh2 = round(mlksh2, 2)
-        #     worksheet.update_cell(3, 5, mlksh2)
-        #     print(f'Trailer2_Milkshake_section: €', mlksh2)
-        #     return mlksh2
-
-        # mlksh2 = calculate_and_update_mlksh2(monday_trailer2)
-
-        # def calculate_and_update_23percent2(mlk):
-        #     trailer2_last_section = monday_trailer2 - mlk
-        #     trailer2_last_section = round(trailer2_last_section)
-        #     worksheet.update_cell(3, 6, trailer2_last_section)
-        #     print(f'Trailer2_23%_section: €', trailer2_last_section)
-        #     return trailer2_last_section
-
-        # calculate_and_update_23percent2(mlksh2)
-
-        # print('_____________________________')
-
-
-# -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         monday_trailer2 = float(mondaytrailers[1])
-        print('Monday trailer1 total: €', monday_trailer2)
+        print('Monday trailer2 total: €', monday_trailer2)
 
         def calculate_and_update_mlksh2(mlsh2):
-            if mlsh2 < 200:
-                random_number = 0
-            elif mlsh2 < 400:
-                random_number = random.uniform(0, 50)
+            if mlsh2 < 50:
+                random_number = 3
+            elif mlsh2 < 100:
+                random_number = random.uniform(0, 10)
             else:
-                random_number = random.uniform(0, 75)
+                random_number = random.uniform(0, 35)
 
-            mlksh2 = float(mlsh2 * 0.22) + random_number
+            mlksh2 = float(mlsh2 * 0.21) + random_number
             mlksh2 = round(mlksh2)
             worksheet.update_cell(3, 5, mlksh2)
             print(f'Trailer2_Milkshake_section: €', mlksh2)
@@ -591,7 +560,39 @@ def process_final_views(request):
             return trailer2_last_section
 
         calculate_and_update_23percent2(mlksh2)
-        print('___________________')
+
+        print('_____________________________')
+
+
+# # -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#         monday_trailer2 = float(mondaytrailers[1])
+#         print('Monday trailer1 total: €', monday_trailer2)
+
+#         def calculate_and_update_mlksh2(mlsh2):
+#             if mlsh2 < 200:
+#                 random_number = 0
+#             elif mlsh2 < 400:
+#                 random_number = random.uniform(0, 50)
+#             else:
+#                 random_number = random.uniform(0, 75)
+
+#             mlksh2 = float(mlsh2 * 0.22) + random_number
+#             mlksh2 = round(mlksh2)
+#             worksheet.update_cell(3, 5, mlksh2)
+#             print(f'Trailer2_Milkshake_section: €', mlksh2)
+#             return mlksh2
+
+#         mlksh2 = calculate_and_update_mlksh2(monday_trailer2)
+
+#         def calculate_and_update_23percent2(mlk):
+#             trailer2_last_section = monday_trailer2 - mlk
+#             trailer2_last_section = round(trailer2_last_section)
+#             worksheet.update_cell(3, 6, trailer2_last_section)
+#             print(f'Trailer2_23%_section: €', trailer2_last_section)
+#             return trailer2_last_section
+
+#         calculate_and_update_23percent2(mlksh2)
+#         print('___________________')
 
         monday_trailer3 = float(mondaytrailers[2])
         print('Monday trailer3 total: €', monday_trailer3)
@@ -622,7 +623,8 @@ def process_final_views(request):
         calculate_and_update_23percent3(mlksh3)
 
         print('_____________________________')
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 
         tuesday_trailer1 = float(tuesdaytrailers[0])
@@ -662,50 +664,18 @@ def process_final_views(request):
         tuesday_calculate_and_update_23percent(tuesday_coffee, tuesday_mlksh)
         print('___________________')
 
-# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        # tuesday_trailer2 = float(tuesdaytrailers[1])
-        # print('Tuesday trailer2 total: €', tuesday_trailer2)
-
-        # def tuesday_calculate_and_update_mlksh2(mlsh2):
-        #     if mlsh2 < 50:
-        #         random_number = 3
-        #     elif mlsh2 < 100:
-        #         random_number = random.uniform(0, 25)
-        #     else:
-        #         random_number = random.uniform(0, 35)
-
-        #     mlksh2 = float(mlsh2 * 0.20) + random_number
-        #     mlksh2 = round(mlksh2)
-        #     worksheet.update_cell(7, 5, mlksh2)
-        #     print(f'Trailer2_Milkshake_section: €', mlksh2)
-        #     return mlksh2
-
-        # tuesday_mlksh2 = tuesday_calculate_and_update_mlksh2(tuesday_trailer2)
-
-        # def tuesday_calculate_and_update_23percent2(mlk):
-        #     trailer2_last_section = tuesday_trailer2 - mlk
-        #     trailer2_last_section = round(trailer2_last_section)
-        #     worksheet.update_cell(7, 6, trailer2_last_section)
-        #     print(f'Trailer2_23%_section: €', trailer2_last_section)
-        #     return trailer2_last_section
-
-        # tuesday_calculate_and_update_23percent2(tuesday_mlksh2)
-
-        # print('_____________________________')
-
-# -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         tuesday_trailer2 = float(tuesdaytrailers[1])
-        print('Tuesday trailer1 total: €', tuesday_trailer2)
+        print('Tuesday trailer2 total: €', tuesday_trailer2)
 
         def tuesday_calculate_and_update_mlksh2(mlsh2):
-            if mlsh2 < 200:
-                random_number = 0
-            elif mlsh2 < 400:
-                random_number = random.uniform(0, 50)
+            if mlsh2 < 50:
+                random_number = 3
+            elif mlsh2 < 100:
+                random_number = random.uniform(0, 25)
             else:
-                random_number = random.uniform(0, 75)
+                random_number = random.uniform(0, 35)
 
-            mlksh2 = float(mlsh2 * 0.21) + random_number
+            mlksh2 = float(mlsh2 * 0.20) + random_number
             mlksh2 = round(mlksh2)
             worksheet.update_cell(7, 5, mlksh2)
             print(f'Trailer2_Milkshake_section: €', mlksh2)
@@ -721,7 +691,38 @@ def process_final_views(request):
             return trailer2_last_section
 
         tuesday_calculate_and_update_23percent2(tuesday_mlksh2)
-        print('___________________')
+
+        print('_____________________________')
+
+# -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#         tuesday_trailer2 = float(tuesdaytrailers[1])
+#         print('Tuesday trailer1 total: €', tuesday_trailer2)
+
+#         def tuesday_calculate_and_update_mlksh2(mlsh2):
+#             if mlsh2 < 200:
+#                 random_number = 0
+#             elif mlsh2 < 400:
+#                 random_number = random.uniform(0, 50)
+#             else:
+#                 random_number = random.uniform(0, 75)
+
+#             mlksh2 = float(mlsh2 * 0.21) + random_number
+#             mlksh2 = round(mlksh2)
+#             worksheet.update_cell(7, 5, mlksh2)
+#             print(f'Trailer2_Milkshake_section: €', mlksh2)
+#             return mlksh2
+
+#         tuesday_mlksh2 = tuesday_calculate_and_update_mlksh2(tuesday_trailer2)
+
+#         def tuesday_calculate_and_update_23percent2(mlk):
+#             trailer2_last_section = tuesday_trailer2 - mlk
+#             trailer2_last_section = round(trailer2_last_section)
+#             worksheet.update_cell(7, 6, trailer2_last_section)
+#             print(f'Trailer2_23%_section: €', trailer2_last_section)
+#             return trailer2_last_section
+
+#         tuesday_calculate_and_update_23percent2(tuesday_mlksh2)
+#         print('___________________')
 
         tuesday_trailer3 = float(tuesdaytrailers[2])
         print('Tuesday trailer3 total: €', tuesday_trailer3)
@@ -752,7 +753,8 @@ def process_final_views(request):
         tuesday_calculate_and_update_23percent3(tuesday_mlksh3)
 
         print('_____________________________')
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
         wednesday_trailer1 = float(wednesdaytrailers[0])
         print('Wednesday trailer1 total: €', wednesday_trailer1)
@@ -791,39 +793,9 @@ def process_final_views(request):
         wednesday_calculate_and_update_23percent(wednesday_coffee, wednesday_mlksh)
         print('___________________')
 
-# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-        # wednesday_trailer2 = float(wednesdaytrailers[1])
-        # print('Wednesday trailer2 total: €', wednesday_trailer2)
-
-        # def wednesday_calculate_and_update_mlksh2(mlsh2):
-        #     if mlsh2 < 200:
-        #         random_number = 0
-        #     elif mlsh2 < 400:
-        #         random_number = random.uniform(0, 50)
-        #     else:
-        #         random_number = random.uniform(0, 75)
-
-        #     mlksh2 = float(mlsh2 * 0.21) + random_number
-        #     mlksh2 = round(mlksh2)
-        #     worksheet.update_cell(11, 5, mlksh2)
-        #     print(f'Trailer2_Milkshake_section: €', mlksh2)
-        #     return mlksh2
-
-        # wednesday_mlksh2 = wednesday_calculate_and_update_mlksh2(wednesday_trailer2)
-
-        # def wednesday_calculate_and_update_23percent2(mlk):
-        #     trailer2_last_section = wednesday_trailer2 - mlk
-        #     trailer2_last_section = round(trailer2_last_section)
-        #     worksheet.update_cell(11, 6, trailer2_last_section)
-        #     print(f'Trailer2_23%_section: €', trailer2_last_section)
-        #     return trailer2_last_section
-
-        # wednesday_calculate_and_update_23percent2(wednesday_mlksh2)
-        # print('_____________________________')
-# -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         wednesday_trailer2 = float(wednesdaytrailers[1])
-        print('Wednesday trailer1 total: €', wednesday_trailer2)
+        print('Wednesday trailer2 total: €', wednesday_trailer2)
 
         def wednesday_calculate_and_update_mlksh2(mlsh2):
             if mlsh2 < 200:
@@ -833,7 +805,7 @@ def process_final_views(request):
             else:
                 random_number = random.uniform(0, 75)
 
-            mlksh2 = float(mlsh2 * 0.23) + random_number
+            mlksh2 = float(mlsh2 * 0.21) + random_number
             mlksh2 = round(mlksh2)
             worksheet.update_cell(11, 5, mlksh2)
             print(f'Trailer2_Milkshake_section: €', mlksh2)
@@ -849,7 +821,36 @@ def process_final_views(request):
             return trailer2_last_section
 
         wednesday_calculate_and_update_23percent2(wednesday_mlksh2)
-        print('___________________')
+        print('_____________________________')
+# -----------------!!!!!!!! For 3 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#         wednesday_trailer2 = float(wednesdaytrailers[1])
+#         print('Wednesday trailer1 total: €', wednesday_trailer2)
+
+#         def wednesday_calculate_and_update_mlksh2(mlsh2):
+#             if mlsh2 < 200:
+#                 random_number = 0
+#             elif mlsh2 < 400:
+#                 random_number = random.uniform(0, 50)
+#             else:
+#                 random_number = random.uniform(0, 75)
+
+#             mlksh2 = float(mlsh2 * 0.23) + random_number
+#             mlksh2 = round(mlksh2)
+#             worksheet.update_cell(11, 5, mlksh2)
+#             print(f'Trailer2_Milkshake_section: €', mlksh2)
+#             return mlksh2
+
+#         wednesday_mlksh2 = wednesday_calculate_and_update_mlksh2(wednesday_trailer2)
+
+#         def wednesday_calculate_and_update_23percent2(mlk):
+#             trailer2_last_section = wednesday_trailer2 - mlk
+#             trailer2_last_section = round(trailer2_last_section)
+#             worksheet.update_cell(11, 6, trailer2_last_section)
+#             print(f'Trailer2_23%_section: €', trailer2_last_section)
+#             return trailer2_last_section
+
+#         wednesday_calculate_and_update_23percent2(wednesday_mlksh2)
+#         print('___________________')
 
         wednesday_trailer3 = float(wednesdaytrailers[2])
         print('Wednesday trailer3 total: €', wednesday_trailer3)
@@ -879,8 +880,8 @@ def process_final_views(request):
 
         wednesday_calculate_and_update_23percent3(wednesday_mlksh3)
         print('_____________________________')
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
+# # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         thursday_trailer1 = float(thursdaytrailers[0])
         print('Thursday trailer1 total: €', thursday_trailer1)
 
@@ -918,49 +919,19 @@ def process_final_views(request):
         thursday_calculate_and_update_23percent(thursday_coffee, thursday_mlksh)
         print('___________________')
 
-# -----------------!!!!!!!! For 2 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        # thursday_trailer2 = float(thursdaytrailers[1])
-        # print('Thursday trailer2 total: €', thursday_trailer2)
 
-        # def thursday_calculate_and_update_mlksh2(mlsh2):
-        #     if mlsh2 < 50:
-        #         random_number = 0
-        #     elif mlsh2 < 100:
-        #         random_number = random.uniform(0, 25)
-        #     else:
-        #         random_number = random.uniform(0, 35)
-
-        #     mlksh2 = float(mlsh2 * 0.19) + random_number
-        #     mlksh2 = round(mlksh2)
-        #     worksheet.update_cell(15, 5, mlksh2)
-        #     print(f'Trailer2_Milkshake_section: €', mlksh2)
-        #     return mlksh2
-
-        # thursday_mlksh2 = thursday_calculate_and_update_mlksh2(thursday_trailer2)
-
-        # def thursday_calculate_and_update_23percent2(mlk):
-        #     trailer2_last_section = thursday_trailer2 - mlk
-        #     trailer2_last_section = round(trailer2_last_section)
-        #     worksheet.update_cell(15, 6, trailer2_last_section)
-        #     print(f'Trailer2_23%_section: €', trailer2_last_section)
-        #     return trailer2_last_section
-
-        # thursday_calculate_and_update_23percent2(thursday_mlksh2)
-        # print('_____________________________')
-
-# -----------------!!!!!!!! For 4 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         thursday_trailer2 = float(thursdaytrailers[1])
-        print('Thursday trailer1 total: €', thursday_trailer2)
+        print('Thursday trailer2 total: €', thursday_trailer2)
 
         def thursday_calculate_and_update_mlksh2(mlsh2):
-            if mlsh2 < 200:
+            if mlsh2 < 50:
                 random_number = 0
-            elif mlsh2 < 400:
-                random_number = random.uniform(0, 50)
+            elif mlsh2 < 100:
+                random_number = random.uniform(0, 25)
             else:
-                random_number = random.uniform(0, 75)
+                random_number = random.uniform(0, 35)
 
-            mlksh2 = float(mlsh2 * 0.22) + random_number
+            mlksh2 = float(mlsh2 * 0.19) + random_number
             mlksh2 = round(mlksh2)
             worksheet.update_cell(15, 5, mlksh2)
             print(f'Trailer2_Milkshake_section: €', mlksh2)
@@ -976,7 +947,37 @@ def process_final_views(request):
             return trailer2_last_section
 
         thursday_calculate_and_update_23percent2(thursday_mlksh2)
-        print('___________________')
+        print('_____________________________')
+
+# -----------------!!!!!!!! For 4 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#         thursday_trailer2 = float(thursdaytrailers[1])
+#         print('Thursday trailer1 total: €', thursday_trailer2)
+
+#         def thursday_calculate_and_update_mlksh2(mlsh2):
+#             if mlsh2 < 200:
+#                 random_number = 0
+#             elif mlsh2 < 400:
+#                 random_number = random.uniform(0, 50)
+#             else:
+#                 random_number = random.uniform(0, 75)
+
+#             mlksh2 = float(mlsh2 * 0.22) + random_number
+#             mlksh2 = round(mlksh2)
+#             worksheet.update_cell(15, 5, mlksh2)
+#             print(f'Trailer2_Milkshake_section: €', mlksh2)
+#             return mlksh2
+
+#         thursday_mlksh2 = thursday_calculate_and_update_mlksh2(thursday_trailer2)
+
+#         def thursday_calculate_and_update_23percent2(mlk):
+#             trailer2_last_section = thursday_trailer2 - mlk
+#             trailer2_last_section = round(trailer2_last_section)
+#             worksheet.update_cell(15, 6, trailer2_last_section)
+#             print(f'Trailer2_23%_section: €', trailer2_last_section)
+#             return trailer2_last_section
+
+#         thursday_calculate_and_update_23percent2(thursday_mlksh2)
+#         print('___________________')
 
         thursday_trailer3 = float(thursdaytrailers[2])
         print('Thursday trailer3 total: €', thursday_trailer3)
@@ -1036,8 +1037,8 @@ def process_final_views(request):
 
         thursday_calculate_and_update_23percent4(thursday_mlksh4)
         print('_____________________________')
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
+# # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# -----------------!!!!!!!! For 3 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         friday_trailer1 = float(fridaytrailers[0])
         print('Friday trailer1 total: €', friday_trailer1)
 
@@ -1104,36 +1105,6 @@ def process_final_views(request):
         friday_calculate_and_update_23percent2(friday_mlksh2)
         print('___________________')
 
-# -----------------!!!!!!!! For 3 trailers during Winter:  WINTER WINTER WINTER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-        # friday_trailer3 = float(fridaytrailers[3])
-        # print('Friday trailer3 total: €', friday_trailer3)
-
-        # def friday_calculate_and_update_mlksh3(mlsh3):
-        #     if mlsh3 < 100:
-        #         random_number = 0
-        #     elif mlsh3 < 200:
-        #         random_number = random.uniform(0, 25)
-        #     else:
-        #         random_number = random.uniform(0, 45)
-
-        #     mlksh3 = float(mlsh3 * 0.19) + random_number # .22!!!!!!!!!!!!!!!!
-        #     mlksh3 = round(mlksh3)
-        #     worksheet.update_cell(21, 5, mlksh3)
-        #     print(f'Trailer3_Milkshake_section: €', mlksh3)
-        #     return mlksh3
-
-        # friday_mlksh3 = friday_calculate_and_update_mlksh3(friday_trailer3)
-
-        # def friday_calculate_and_update_23percent3(mlk):
-        #     trailer3_last_section = friday_trailer3 - mlk
-        #     trailer3_last_section = round(trailer3_last_section)
-        #     worksheet.update_cell(21, 6, trailer3_last_section)
-        #     print(f'Trailer3_23%_section: €', trailer3_last_section)
-        #     return trailer3_last_section
-
-        # friday_calculate_and_update_23percent3(friday_mlksh3)
-        # print('_____________________________')
-# -----------------!!!!!!!! For 4 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         friday_trailer3 = float(fridaytrailers[2])
         print('Friday trailer3 total: €', friday_trailer3)
 
@@ -1192,6 +1163,37 @@ def process_final_views(request):
         friday_calculate_and_update_23percent4(friday_mlksh4)
         print('_____________________________')
 
+        
+# -----------------!!!!!!!! For 4 trailers during summer: SUMMER SUMMER SUMMER !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+       
+        # friday_trailer3 = float(fridaytrailers[3])
+        # print('Friday trailer3 total: €', friday_trailer3)
+
+        # def friday_calculate_and_update_mlksh3(mlsh3):
+        #     if mlsh3 < 100:
+        #         random_number = 0
+        #     elif mlsh3 < 200:
+        #         random_number = random.uniform(0, 25)
+        #     else:
+        #         random_number = random.uniform(0, 45)
+
+        #     mlksh3 = float(mlsh3 * 0.19) + random_number # .22!!!!!!!!!!!!!!!!
+        #     mlksh3 = round(mlksh3)
+        #     worksheet.update_cell(21, 5, mlksh3)
+        #     print(f'Trailer3_Milkshake_section: €', mlksh3)
+        #     return mlksh3
+
+        # friday_mlksh3 = friday_calculate_and_update_mlksh3(friday_trailer3)
+
+        # def friday_calculate_and_update_23percent3(mlk):
+        #     trailer3_last_section = friday_trailer3 - mlk
+        #     trailer3_last_section = round(trailer3_last_section)
+        #     worksheet.update_cell(21, 6, trailer3_last_section)
+        #     print(f'Trailer3_23%_section: €', trailer3_last_section)
+        #     return trailer3_last_section
+
+        # friday_calculate_and_update_23percent3(friday_mlksh3)
+        print('_____________________________')
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
         saturday_trailer1 = float(saturdaytrailers[0])
@@ -1286,6 +1288,7 @@ def process_final_views(request):
 
         saturday_calculate_and_update_23percent3(saturday_mlksh3)
         print('___________________')
+
         saturday_trailer4 = float(saturdaytrailers[3])
         print('Saturday trailer4 total: €', saturday_trailer4)
 
@@ -1452,6 +1455,7 @@ def process_final_views(request):
             worksheet.update_cell(34, 4, coffee_total)
             print('Coffee_total:', coffee_total)
             return coffee_total
+        time.sleep(60)
         time.sleep(60)
         def all_mlsh():
             row_numbers = [2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27, 29, 30, 31, 32]

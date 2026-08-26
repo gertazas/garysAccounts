@@ -29,18 +29,13 @@
     {% endif %}
 
     <!-- Form 1: Only Updates Date -->
-    <form id="dateForm" method="POST" action="{% url 'views_sheetprint' %}">
-        {% csrf_token %}
-        <label for="start_date">Start Date (Monday):</label>
-        <input type="date" id="start_date" name="start_date" required>
+    <form method="POST" action="{% url 'views_sheetprint' %}">
+    {% csrf_token %}
 
-        <label for="end_date">End Date (Sunday):</label>
-        <input type="date" id="end_date" name="end_date" required>
+    <input type="date" name="start_date" required>
 
-        <p id="error_message" style="color: red;"></p>
-
-        <button type="submit" name="update_date">Update Date</button>
-    </form>
+    <button type="submit">Submit</button>
+</form>
 
     <hr>
 

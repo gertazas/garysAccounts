@@ -9,7 +9,7 @@ import os
 from django.shortcuts import render
 from django.core.files.storage import FileSystemStorage
 from django.conf import settings
-from .views_sheetprint import views_sheetprint  # Import upload_bank from views_upload.py
+from .views_sheetprint import views_sheetprint 
 
 
 
@@ -85,38 +85,46 @@ def trailer_summary(request):
         request.session.modified = True  # Ensure session updates
         return redirect("trailer_selection")  # Redirect back to Step 1
 
+    print("SESSION trailer_counts:", trailer_counts)
+    print("SESSION coffee_data:", coffee_data)
+    print("SESSION milkshake_data:", milkshake_data)
+    try:
+        with transaction.atomic():
 
-    if request.method == "POST":
-        try:
-            with transaction.atomic():
-                for workday in workdays:
-                    coffee = request.POST.get(f"coffee_{workday.day}", 0)
-                    milkshake = request.POST.get(f"milkshake_{workday.day}", 0)
-                    trailers_count = request.POST.get(f"trailers_{workday.day}", 0)
-                    trailers_with_coffee = request.POST.get(f"trailers_coffee_{workday.day}", 0)
+            for workday in workdays:
+                day_name = workday.get_day_display()  # Monday
 
-                    # Ensure fetched values are valid before saving
-                    trailer_selection, created = TrailerSelection.objects.get_or_create(day=workday)
-                    trailer_selection.coffee_percentage = float(coffee)
-                    trailer_selection.milkshake_percentage = float(milkshake)
-                    trailer_selection.trailers_count = int(trailers_count)
-                    trailer_selection.trailers_with_coffee = int(trailers_with_coffee)
-                    trailer_selection.save()
+                trailers_count = trailer_counts.get(day_name, 0)
+                coffee_list = coffee_data.get(day_name, [])
+                milkshake_list = milkshake_data.get(day_name, [])
 
-            messages.success(request, "Data saved successfully!")
+                coffee_percentage = (
+                    sum(coffee_list) / len(coffee_list)
+                    if coffee_list else 0
+                )
 
-            return render(request, "views_sheetprint", {
-                "trailer_counts": trailer_counts,
-                "coffee_data": coffee_data,
-                "milkshake_data": milkshake_data
-            })  
-        except Exception as e:
-            messages.error(request, f"Error saving data: {e}")
+                milkshake_percentage = (
+                    sum(milkshake_list) / len(milkshake_list)
+                    if milkshake_list else 0
+                )
+
+                obj, _ = TrailerSelection.objects.get_or_create(day=workday)
+
+                obj.trailers_count = int(trailers_count)
+                obj.coffee_percentage = float(coffee_percentage)
+                obj.milkshake_percentage = float(milkshake_percentage)
+
+                obj.save()
+
+                print("SAVED:", day_name, trailers_count)
+
+    except Exception as e:
+        print("SAVE ERROR:", e)
 
     return render(request, "trailer_summary.html", {
         "workdays": workdays,
-        "trailer_counts": trailer_counts, 
-        "coffee_data": coffee_data, 
-        "milkshake_data": milkshake_data
+        "trailer_counts": trailer_counts,
+        "coffee_data": coffee_data,
+        "milkshake_data": milkshake_data,
     })
 

@@ -1,4 +1,4 @@
-core.Microsoft*
+﻿core.Microsoft*
 core.mongo*
 core.python*
 env.py
@@ -9,3 +9,4 @@ node_modules/
 !.github.yaml
 cloudinary_python.txt
 credentials.json
+venv/
