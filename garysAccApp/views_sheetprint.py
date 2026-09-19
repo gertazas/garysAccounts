@@ -73,15 +73,21 @@ def views_sheetprint(request):
         sheet.format("A1", {"textFormat": {"bold": True}})
 
         # Fill 7 days
-        for i in range(7):
+        for i in range(1, 8):
 
             current_date = start_date + timedelta(days=i)
 
-            sheet.update_cell(
-                2,
-                10 + i,
-                current_date.strftime("%Y-%m-%d")
-            )
+            if i < 7:
+                sheet.update_cell(
+                    2,
+                    9 + i,
+                    current_date.strftime("%d %b %Y")
+                )
+            else:
+                sheet.update_cell(
+                    2,
+                    18, current_date.strftime("%d %b %Y")
+                )
 
         messages.success(request, "Google Sheet updated successfully!")
 
