@@ -19,6 +19,7 @@ from pathlib import Path
 from django.conf import settings
 from django.shortcuts import render, redirect
 from django.contrib import messages
+from django.http import JsonResponse
 
 
 SCOPE = [
@@ -41,6 +42,52 @@ spreadsheet = client.open_by_key(SPREADSHEET_ID)
 # Get the first worksheet in the spreadsheet
 worksheet = spreadsheet.get_worksheet(0)
 
+status_messages = []
+persistent_messages = []
+process_finished = False
+
+
+def print_status(*messages):
+    message = " ".join(str(item) for item in messages)
+
+    print(message, flush=True)
+
+    status_messages.append(message)
+
+    # Keep only the latest 10 normal messages
+    if len(status_messages) > 6:
+        status_messages.pop(0)
+
+
+def print_permanent_status(*messages):
+    message = " ".join(str(item) for item in messages)
+
+    print(message, flush=True)
+
+    persistent_messages.append(message)
+
+
+def get_status(request):
+
+    return JsonResponse({
+        "messages": status_messages,
+        "persistent_messages": persistent_messages,
+        "finished": process_finished,
+    })
+
+
+def clear_status(request):
+    global process_finished
+
+    status_messages.clear()
+    persistent_messages.clear()
+
+    process_finished = False
+
+    return JsonResponse({
+        "success": True
+    })
+
 def final_views_sheets(request):
     trailer_counts = request.session.get("trailer_counts", {})
     coffee_data = request.session.get("coffee_data", {})
@@ -58,7 +105,7 @@ def safe_request(func, *args, **kwargs):
         except APIError as e:
             if hasattr(e, "response") and e.response.status_code == 429:
                 wait_time = 60 if attempt == retries - 1 else (2 ** attempt) * 5
-                print(f"Quota exceeded. Waiting {wait_time}s...")
+                print_status(f"Quota exceeded. Waiting {wait_time}s...")
                 time.sleep(wait_time)
             else:
                 raise
@@ -66,25 +113,25 @@ def safe_request(func, *args, **kwargs):
         except HttpError as e:
             if e.resp.status == 429:
                 wait_time = 60 if attempt == retries - 1 else (2 ** attempt) * 5
-                print(f"HttpError 429. Waiting {wait_time}s...")
+                print_status(f"HttpError 429. Waiting {wait_time}s...")
                 time.sleep(wait_time)
             else:
                 raise
 
         except ConnectionAbortedError as e:
-            print(f"Connection aborted: {e}. Retrying in 60s...")
+            print_status(f"Connection aborted: {e}. Retrying in 60s...")
             # time.sleep(60)
 
     raise RuntimeError("Max retries exceeded")
 
     return total_coffee, total_milkshake, total_remaining
 
+
 def process_day_trailers(day_total, trailer_selection, start_row, day_name, worksheet):
 
     count = int(trailer_selection.trailers_count or 0)
 
-    print("FUNCTION ENTERED:", day_name)
-    print("TRAILERS COUNT:", count)
+    print_status("FUNCTION ENTERED:", day_name)
 
     if count == 0:
         print("NO TRAILERS FOUND - USING DEFAULT 3 (DEBUG MODE)")
@@ -133,21 +180,21 @@ def process_day_trailers(day_total, trailer_selection, start_row, day_name, work
 
     trailers[-1] = [total, coffee, milkshake, remaining]
 
-    # time.sleep(120)
-    # =========================
-    # WRITE TO SHEET (C → F)
-    # =========================
     for i, t in enumerate(trailers):
         row = start_row + i
 
-        print("WRITING:", day_name, "ROW:", row, t)
-
         # C = total, D = coffee, E = milkshake, F = remaining
         safe_request(worksheet.update, f"C{row}:F{row}", [t])
+    
+    print_status("Weekday:", day_name, ". Totals:", t )
 
     return trailers
 
 def process_final_views_sheets(request):
+    
+    global process_finished
+    process_finished = False
+
     if getattr(request, "_processed_final_views_sheets", False):
         print("Skipping redundant execution.")
         return render(request, "final_views_sheets.html", {"message": "Skipped redundant execution."})
@@ -177,7 +224,7 @@ def process_final_views_sheets(request):
         def views_sheetprint(request):
             sheet = get_sheet()
 
-        print("Sheet is ready! And the work begins...")
+        print_status("Sheet is ready! And the work begins...")
         print("_____________________________")
 
         def safe_float(value):
@@ -206,7 +253,7 @@ def process_final_views_sheets(request):
 
         total_sum_wages = sum(safe_float(get(r, 10)) for r in range(22, 38))
         total_sum_receipts = sum(safe_float(get(r, 11)) for r in range(22, 38))
-        print('total_sum_col10...13, and 18:', total_sum_col10, total_sum_col11,total_sum_col12,  total_sum_col13, '+', total_sum_col18)
+        print_status('total_sum_col10...13, and 18:', total_sum_col10, total_sum_col11,total_sum_col12,  total_sum_col13, '+', total_sum_col18)
         
         # =========================
         # WEEK VALUES
@@ -220,7 +267,7 @@ def process_final_views_sheets(request):
         ]
 
         week_statements_sum = round(sum(week_values), 2)
-        print('week_statements_sum:', week_statements_sum)
+        print_permanent_status('Week statements sum:', week_statements_sum, '€\n')
 
         safe_request(worksheet.update_cell, 38, 10, total_sum_wages)
         safe_request(worksheet.update_cell, 18, 17, total_sum_wages)
@@ -234,7 +281,7 @@ def process_final_views_sheets(request):
         # Update the total sum to row 14 in column 18
         safe_request(worksheet.update_cell, 23, 18, total_sum_col18)
 
-        print(f'All good, loading more info...')
+        print_status(f'All good, loading more info...')
 
         friday = round(total_sum_col18 * 0.33 + random.randint(0, 50), 2)
         saturday = round(total_sum_col18 * 0.45 + random.randint(0, 70), 2)
@@ -244,9 +291,9 @@ def process_final_views_sheets(request):
         safe_request(worksheet.update_cell, 17, 15, saturday)
         safe_request(worksheet.update_cell, 17, 16, sunday)
 
-        print("Saturday:", saturday)
-        print("Friday:", friday)
-        print("Sunday:", sunday)
+        print_status("Saturday:", saturday)
+        print_status("Friday:", friday)
+        print_status("Sunday:", sunday)
 
         total = round(total_sum_wages + total_sum_receipts + week_statements_sum, 2)
         safe_request(worksheet.update_cell, 17, 17, week_statements_sum)
@@ -262,12 +309,12 @@ def process_final_views_sheets(request):
         safe_request(worksheet.update_cell, 34, 2, cashtotal)
         safe_request(worksheet.update_cell, 35, 2, total)
         safe_request(worksheet.update_cell, 36, 2, cashdown)
-        print('cashtotal:', cashtotal, 'cashdown:', cashdown)
-        print("total:", total)
+        print_permanent_status('Cash total:', cashtotal, '€', 'Cashdown:', cashdown, '€')
+        print_permanent_status("Total:", total, '€')
 
         expenses_cash = float(total) - float(week_statements_sum)
         expenses_cash = round(expenses_cash, 2)
-        print('Expenses_cash: €', expenses_cash)
+        print_status('Expenses_cash: €', expenses_cash)
         
         #Weeks totals:  Add 5% of expenses_cash
 
@@ -313,14 +360,14 @@ def process_final_views_sheets(request):
         safe_request(worksheet.update_cell, 28, 2, saturday)
         safe_request(worksheet.update_cell, 33, 2, sunday)
 
-        print(
-                'Monday: ', monday, '€\n',
-                'Tuesday: ', tuesday, ' €\n',
-                'Wednesday: ', wednesday, ' €\n',
-                'Thursday: ', thursday, ' €\n',
-                'Friday: ', friday, ' €\n',
-                'Saturday: ', saturday, ' €\n',
-                'Sunday: ', sunday, ' €\n',
+        print_permanent_status(
+                '\__Monday: ', monday, '€\n',
+                '\__Tuesday: ', tuesday, ' €\n',
+                '\__Wednesday: ', wednesday, ' €\n',
+                '\__Thursday: ', thursday, ' €\n',
+                '\__Friday: ', friday, ' €\n',
+                '\__Saturday: ', saturday, ' €\n',
+                '\__Sunday: ', sunday, ' €\n',
                  )
 
         def ensure_days():
@@ -351,8 +398,8 @@ def process_final_views_sheets(request):
         # DB CHECK
         # =====================================================
         queryset = TrailerSelection.objects.select_related("day").all()
-        print('queryset:', queryset)
-        print("DB COUNT:", queryset.count())
+        print_status('queryset:', queryset)
+        print_status("DB COUNT:", queryset.count())
 
         if queryset.count() == 0:
             return render(request, "final_views_sheets.html", {
@@ -366,14 +413,14 @@ def process_final_views_sheets(request):
         for item in queryset:
 
             day_code = item.day.day
-            print("Processing:", day_code)
-            print("DB VALUE:", day_code, item.trailers_count)
+            print_status("Processing:", day_code)
+            print_status("DB VALUE:", day_code, item.trailers_count)
 
             if day_code not in days_data:
-                print("SKIP:", day_code)
+                print_status("SKIP:", day_code)
                 continue
 
-            print("CALLING FUNCTION:", day_code)
+            print_status("CALLING FUNCTION:", day_code)
 
             process_day_trailers(
                 day_total=days_data[day_code],
@@ -398,21 +445,22 @@ def process_final_views_sheets(request):
             safe_request(worksheet.update_cell, 34, 4, total_week_coffee)
             safe_request(worksheet.update_cell, 34, 5, total_week_milkshake)
             safe_request(worksheet.update_cell, 34, 6, total_week_remaining)
-
+        process_finished = True
+        print_permanent_status("Process finished successfully.")
         return render(request, "final_views_sheets.html", {"message": "Success!"})
 
     except APIError as e:
-        print(f"Google Sheets API Error: {str(e)}")
+        print_status(f"Google Sheets API Error: {str(e)}")
         return render(request, "final_views_sheets.html", {"message": f"Google Sheets API Error: {str(e)}"})
 
     except HttpError as e:
-        print(f"Google API HttpError: {str(e)}")
+        print_status(f"Google API HttpError: {str(e)}")
         return render(request, "final_views_sheets.html", {"message": f"Google API HttpError: {str(e)}"})
 
     except ConnectionAbortedError as e:
-        print(f"Connection Aborted Error: {str(e)}")
+        print_status(f"Connection Aborted Error: {str(e)}")
         return render(request, "final_views_sheets.html", {"message": f"Connection Aborted Error: {str(e)}"})
 
     except Exception as e:
-        print(f"Unexpected Error: {str(e)}")
+        print_status(f"Unexpected Error: {str(e)}")
         return render(request, "final_views_sheets.html", {"message": f"Unexpected Error: {str(e)}"})

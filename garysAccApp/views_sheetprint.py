@@ -42,6 +42,44 @@ def views_sheetprint(request):
 
     print("VIEW HIT")
 
+    # =========================================================
+    # GET THE DATE TO SHOW IN THE DATE PICKER
+    # =========================================================
+
+    if request.method == "GET":
+
+        last_used_date_str = request.session.get("last_start_date")
+
+        if last_used_date_str:
+            # We have used a date before.
+            # Show the following Monday.
+            last_used_date = datetime.strptime(
+                last_used_date_str,
+                "%Y-%m-%d"
+            )
+
+            next_monday = last_used_date + timedelta(days=7)
+
+        else:
+            # First time using this page.
+            # Find the next Monday from today.
+            today = datetime.today()
+
+            days_until_monday = (7 - today.weekday()) % 7
+
+            # If today is Monday, use today's Monday.
+            # Otherwise use the next Monday.
+            if days_until_monday == 0:
+                next_monday = today
+            else:
+                next_monday = today + timedelta(days=days_until_monday)
+
+        start_date_for_form = next_monday.strftime("%Y-%m-%d")
+
+    # =========================================================
+    # PROCESS SUBMIT
+    # =========================================================
+
     if request.method == "POST":
 
         print("POST RECEIVED")
@@ -52,27 +90,54 @@ def views_sheetprint(request):
             messages.error(request, "Select a date")
             return redirect("views_sheetprint")
 
-        start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
+        start_date = datetime.strptime(
+            start_date_str,
+            "%Y-%m-%d"
+        )
 
+        # The selected date must be Monday
         if start_date.weekday() != 0:
             messages.error(request, "Must be Monday")
             return redirect("views_sheetprint")
 
-        # ALWAYS 7 DAYS (since no bank holiday field exists)
+        # =====================================================
+        # SAVE THE MONDAY THAT WAS ACTUALLY SUBMITTED
+        # =====================================================
+
+        request.session["last_start_date"] = start_date_str
+
+        # =====================================================
+        # ALWAYS 7 DAYS
+        # =====================================================
+
         total_days = 7
 
         end_date = start_date + timedelta(days=6)
 
-        # Header
+        # =====================================================
+        # GOOGLE SHEET HEADER
+        # =====================================================
+
         sheet.update_cell(
             1,
             1,
-            f"{start_date.strftime('%d %b %Y')} - {end_date.strftime('%d %b %Y')}"
+            f"{start_date.strftime('%d %b %Y')} - "
+            f"{end_date.strftime('%d %b %Y')}"
         )
 
-        sheet.format("A1", {"textFormat": {"bold": True}})
+        sheet.format(
+            "A1",
+            {
+                "textFormat": {
+                    "bold": True
+                }
+            }
+        )
 
-        # Fill 7 days
+        # =====================================================
+        # FILL 7 DAYS
+        # =====================================================
+
         for i in range(1, 8):
 
             current_date = start_date + timedelta(days=i)
@@ -86,11 +151,25 @@ def views_sheetprint(request):
             else:
                 sheet.update_cell(
                     2,
-                    18, current_date.strftime("%d %b %Y")
+                    18,
+                    current_date.strftime("%d %b %Y")
                 )
 
-        messages.success(request, "Google Sheet updated successfully!")
+        messages.success(
+            request,
+            "Google Sheet updated successfully!"
+        )
 
         return redirect("final_views_sheets")
 
-    return render(request, "views_sheetprint.html")
+    # =========================================================
+    # SHOW PAGE
+    # =========================================================
+
+    return render(
+        request,
+        "views_sheetprint.html",
+        {
+            "last_start_date": start_date_for_form,
+        }
+    )

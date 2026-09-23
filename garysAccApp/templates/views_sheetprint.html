@@ -32,7 +32,12 @@
     <form method="POST" action="{% url 'views_sheetprint' %}">
     {% csrf_token %}
 
-    <input type="date" name="start_date" required>
+    <input
+            type="date"
+            name="start_date"
+            value="{{ last_start_date }}"
+            required
+        >   
 
     <button type="submit">Submit</button>
 </form>
