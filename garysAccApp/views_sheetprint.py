@@ -37,44 +37,58 @@ client = gspread.authorize(creds)
 sheet = client.open_by_key(SPREADSHEET_ID).sheet1
 
 
-
 def views_sheetprint(request):
 
     print("VIEW HIT")
 
     # =========================================================
-    # GET THE DATE TO SHOW IN THE DATE PICKER
+    # GET SAVED TRAILER COUNTS FROM DATABASE
     # =========================================================
 
-    if request.method == "GET":
+    trailer_counts = {}
 
-        last_used_date_str = request.session.get("last_start_date")
+    workdays = WorkDay.objects.all()
 
-        if last_used_date_str:
-            # We have used a date before.
-            # Show the following Monday.
-            last_used_date = datetime.strptime(
-                last_used_date_str,
-                "%Y-%m-%d"
-            )
+    for workday in workdays:
 
-            next_monday = last_used_date + timedelta(days=7)
+        day_name = workday.get_day_display()
 
+        try:
+            trailer_selection = TrailerSelection.objects.get(day=workday)
+
+            trailer_counts[day_name] = trailer_selection.trailers_count
+
+        except TrailerSelection.DoesNotExist:
+
+            trailer_counts[day_name] = 0
+
+    # =========================================================
+    # FIND THE DATE TO SHOW IN THE DATE PICKER
+    # =========================================================
+
+    last_used_date_str = request.session.get("last_start_date")
+
+    if last_used_date_str:
+
+        last_used_date = datetime.strptime(
+            last_used_date_str,
+            "%Y-%m-%d"
+        )
+
+        next_monday = last_used_date + timedelta(days=7)
+
+    else:
+
+        today = datetime.today()
+
+        days_until_monday = (7 - today.weekday()) % 7
+
+        if days_until_monday == 0:
+            next_monday = today
         else:
-            # First time using this page.
-            # Find the next Monday from today.
-            today = datetime.today()
+            next_monday = today + timedelta(days=days_until_monday)
 
-            days_until_monday = (7 - today.weekday()) % 7
-
-            # If today is Monday, use today's Monday.
-            # Otherwise use the next Monday.
-            if days_until_monday == 0:
-                next_monday = today
-            else:
-                next_monday = today + timedelta(days=days_until_monday)
-
-        start_date_for_form = next_monday.strftime("%Y-%m-%d")
+    start_date_for_form = next_monday.strftime("%Y-%m-%d")
 
     # =========================================================
     # PROCESS SUBMIT
@@ -110,8 +124,6 @@ def views_sheetprint(request):
         # ALWAYS 7 DAYS
         # =====================================================
 
-        total_days = 7
-
         end_date = start_date + timedelta(days=6)
 
         # =====================================================
@@ -143,12 +155,15 @@ def views_sheetprint(request):
             current_date = start_date + timedelta(days=i)
 
             if i < 7:
+
                 sheet.update_cell(
                     2,
                     9 + i,
                     current_date.strftime("%d %b %Y")
                 )
+
             else:
+
                 sheet.update_cell(
                     2,
                     18,
@@ -171,5 +186,7 @@ def views_sheetprint(request):
         "views_sheetprint.html",
         {
             "last_start_date": start_date_for_form,
+            "trailer_counts": trailer_counts,
         }
     )
+

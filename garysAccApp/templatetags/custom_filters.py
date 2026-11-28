@@ -45,6 +45,11 @@ def get_random_number_70():
     return random.randint(0, 70)
 
 @register.filter
+# Function to get a random number between 0 and 12
+def get_random_number_12():
+    return random.randint(0, 12)
+
+@register.filter
 # Function to get a random number between 0 and 50
 def get_random_number_50():
     return random.randint(0, 50)

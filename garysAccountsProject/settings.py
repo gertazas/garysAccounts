@@ -182,3 +182,27 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # settings.py
 DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "ignore_get_requests": {
+            "()": "django.utils.log.CallbackFilter",
+            "callback": lambda record: '"GET /get-status/' not in record.getMessage(),
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["ignore_get_requests"],
+        },
+    },
+    "loggers": {
+        "django.server": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
