@@ -491,6 +491,7 @@ from django.conf import settings
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.http import JsonResponse
+import traceback
 
 
 SCOPE = [
@@ -635,7 +636,7 @@ def process_day_trailers(day_total, trailer_selection, start_row, day_name, work
         remaining = total - (coffee + milkshake)
 
         trailers.append([total, coffee, milkshake, remaining])
-
+        
     # =========================
     # 2. FIX ROUNDING DIFFERENCE
     # =========================
@@ -651,7 +652,7 @@ def process_day_trailers(day_total, trailer_selection, start_row, day_name, work
     remaining = total - (coffee + milkshake)
 
     trailers[-1] = [total, coffee, milkshake, remaining]
-
+    
     # =========================
     # 3. ADD RANDOM TO EVERY TRAILER
     # =========================
@@ -680,6 +681,14 @@ def process_day_trailers(day_total, trailer_selection, start_row, day_name, work
 
         row = start_row + i
 
+        print_status(
+            f"DEBUG: Day: {day_name} "
+            f"Start row: {start_row} "
+            f"Trailer index: {i} "
+            f"Trailer data: {t}"
+        )
+
+
         # C = total, D = coffee, E = milkshake, F = remaining
         safe_request(
             worksheet.update,
@@ -688,14 +697,12 @@ def process_day_trailers(day_total, trailer_selection, start_row, day_name, work
             value_input_option="USER_ENTERED"
         )
 
-        print_status(
-            "SHEET UPDATED:",
-            day_name,
-            "Row:", row,
-            "Values:", t
-        )
-
-    print_status("WEEKDAY:", day_name, "TOTALS:", trailers)
+        # print_status(
+        #     "SHEET UPDATED:",
+        #     day_name,
+        #     "Row:", row,
+        #     "Values:", t
+        # )
 
     return trailers
 
@@ -755,10 +762,10 @@ def process_final_views_sheets(request):
         # =========================
         # SUMS
         # =========================
-        total_sum_col10 = round(sum(safe_float(get(r, 10)) for r in range(3, 17)), 2)
-        total_sum_col11 = round(sum(safe_float(get(r, 11)) for r in range(3, 17)), 2)
-        total_sum_col12 = round(sum(safe_float(get(r, 12)) for r in range(3, 17)), 2)
-        total_sum_col13 = round(sum(safe_float(get(r, 13)) for r in range(3, 17)), 2)
+        total_sum_col10 = round(sum(safe_float(get(r, 10)) for r in range(3, 14)), 2)
+        total_sum_col11 = round(sum(safe_float(get(r, 11)) for r in range(3, 14)), 2)
+        total_sum_col12 = round(sum(safe_float(get(r, 12)) for r in range(3, 14)), 2)
+        total_sum_col13 = round(sum(safe_float(get(r, 13)) for r in range(3, 14)), 2)
         total_sum_col18 = round(sum(safe_float(get(r, 18)) for r in range(3, 23)), 2)
 
         total_sum_wages = sum(safe_float(get(r, 10)) for r in range(22, 38))
@@ -822,6 +829,52 @@ def process_final_views_sheets(request):
         print_permanent_status('Cash total:', cashtotal, '€', 'Cashdown:', cashdown, '€')
         print_permanent_status("Total:", total, '€')
 
+        DAY_CONFIG = {
+            "Mon": {
+                "23_percent_rows": [2, 3, 4],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Monday
+                "summary_column": 10,  # J
+            },
+            "Tue": {
+                "23_percent_rows": [6, 7, 8],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Tuesday
+                "summary_column": 11,  # K
+            },
+            "Wed": {
+                "23_percent_rows": [10, 11, 12],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Wednesday
+                "summary_column": 12,  # L
+            },
+            "Thu": {
+                "23_percent_rows": [14, 15, 16],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Thursday
+                "summary_column": 13,  # M
+            },
+            "Fri": {
+                "23_percent_rows": [19, 20, 21],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Friday
+                "summary_column": 14,  # N
+            },
+            "Sat": {
+                "23_percent_rows": [24, 25, 26],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Saturday
+                "summary_column": 15,  # O
+            },
+            "Sun": {
+                "23_percent_rows": [29, 30, 31],
+                "23_percent_payments": [0, 0, 0],
+                "school_payments": [0, 0, 0],  # Initialize with zeros for Sunday
+                "summary_column": 16,  # P
+            },
+        }
+
+
         expenses_cash = float(total) - float(week_statements_sum)
         expenses_cash = round(expenses_cash, 2)
         print_status('Expenses_cash: €', expenses_cash)
@@ -834,13 +887,24 @@ def process_final_views_sheets(request):
             if sum_column < 100:
                 return sum_column
             return round(sum_column + expenses_cash * percentage)
-        
+        all_days_totals = []
         monday = expenses_cash_added(total_sum_col10, 0.05)
+        all_days_totals.append(monday)
         tuesday = expenses_cash_added(total_sum_col11, 0.05)
+        all_days_totals.append(tuesday)
         wednesday = expenses_cash_added(total_sum_col12, 0.07)
+        all_days_totals.append(wednesday)
         thursday = expenses_cash_added(total_sum_col13, 0.13)
+        all_days_totals.append(thursday)
         friday = expenses_cash_added(friday, 0.22)
+        all_days_totals.append(friday)
         sunday = expenses_cash_added(sunday, 0.18)
+        all_days_totals.append(sunday)
+
+        # DAY_CONFIG[day_code]["remaining"] = 0
+        
+        all_tailers_totals = []
+        
         # # Monday total
         # monday = (0 if total_sum_col10 == 0 else total_sum_col10 if total_sum_col10 < 100 else round(float(expenses_cash * 0.05) + total_sum_col10))
 
@@ -861,7 +925,7 @@ def process_final_views_sheets(request):
 
         # Saturday total
         saturday = cashtotal - monday - tuesday - wednesday - thursday - friday - sunday
-        # time.sleep(60)
+        
         safe_request(worksheet.update_cell, 5, 2, monday)
         safe_request(worksheet.update_cell, 9, 2, tuesday)
         safe_request(worksheet.update_cell, 13, 2, wednesday)
@@ -883,6 +947,7 @@ def process_final_views_sheets(request):
         def ensure_days():
             for day in WorkDay.objects.all():
                 TrailerSelection.objects.get_or_create(day=day)
+
 
         days_data = {
             "Mon": monday,
@@ -915,45 +980,6 @@ def process_final_views_sheets(request):
                 "message": "No data in database"
             })
 
-        DAY_CONFIG = {
-            "Mon": {
-                "23_percent_rows": [2, 3, 4],
-                "school_payments": [],
-                "summary_column": 10,  # J
-            },
-            "Tue": {
-                "23_percent_rows": [6, 7, 8],
-                "school_payments": [],
-                "summary_column": 11,  # K
-            },
-            "Wed": {
-                "23_percent_rows": [10, 11, 12],
-                "school_payments": [],
-                "summary_column": 12,  # L
-            },
-            "Thu": {
-                "23_percent_rows": [14, 15, 16],
-                "school_payments": [],
-                "summary_column": 13,  # M
-            },
-            "Fri": {
-                "23_percent_rows": [19, 20, 21],
-                "school_payments": [0, 0, 0],
-                "summary_column": 14,  # N
-            },
-            "Sat": {
-                "23_percent_rows": [24, 25, 26],
-                "school_payments": [],
-                "summary_column": 15,  # O
-            },
-            "Sun": {
-                "23_percent_rows": [29, 30, 31],
-                "school_payments": [],
-                "summary_column": 16,  # P
-            },
-        }
-
-
         total_week_coffee = 0
         total_week_milkshake = 0
         total_week_remaining = 0
@@ -965,10 +991,8 @@ def process_final_views_sheets(request):
             print_status("Processing:", day_code)
 
             if day_code not in days_data:
-                print_status("SKIP:", day_code)
                 continue
 
-            # Call the function only ONCE.
             trailers = process_day_trailers(
                 day_total=days_data[day_code],
                 trailer_selection=item,
@@ -977,24 +1001,176 @@ def process_final_views_sheets(request):
                 worksheet=worksheet
             )
 
-            # Reset this day's remaining amount.
-            DAY_CONFIG[day_code]["remaining"] = 0
-
-            for t in trailers:
+            for i, t in enumerate(trailers):
 
                 total_week_coffee += t[1]
                 total_week_milkshake += t[2]
                 total_week_remaining += t[3]
 
-                print_status("COFFEE AFTER RANDOM:", t[1])
-                print_status("MILKSHAKE AFTER RANDOM:", t[2])
-                # Save remaining amount for this particular day.
-                # DAY_CONFIG[day_code]["remaining"] += remaining_value
+                current_row = row_map[day_code] + i
 
-            # Update weekly totals.
-            safe_request(worksheet.update_cell, 34, 4, total_week_coffee)
-            safe_request(worksheet.update_cell, 34, 5, total_week_milkshake)
-            safe_request(worksheet.update_cell, 34, 6, total_week_remaining)
+                if current_row in DAY_CONFIG[day_code]["23_percent_rows"]:
+
+                    position = DAY_CONFIG[day_code]["23_percent_rows"].index(current_row)
+
+                    DAY_CONFIG[day_code]["23_percent_payments"][position] = t[1]
+
+
+        # ==================================================
+        # ADD SCHOOL PAYMENTS TO COLUMNS C AND F
+        # ==================================================
+
+        school_values = safe_request(worksheet.get, "J14:P16")
+
+        for day_name, config in DAY_CONFIG.items():
+
+            col_index = config["summary_column"] - 10
+
+            for row_index in range(3):
+                
+                current_row = row_map[day_name] + row_index
+
+                # Read existing column F.
+                old_f_value = safe_float(
+                    safe_request(worksheet.cell, current_row, 6).value
+                )
+
+                # Read existing column C.
+                old_c_value = safe_float(
+                    safe_request(worksheet.cell, current_row, 3).value
+                )
+
+                # Read school payment.
+                school_amount = safe_float(
+                    school_values[row_index][col_index]
+                    if len(school_values) > row_index
+                    and len(school_values[row_index]) > col_index
+                    else 0
+                )
+
+                config["school_payments"][row_index] = school_amount
+
+                # Calculate new values.
+                new_f_value = old_f_value + school_amount
+                new_c_value = old_c_value + school_amount
+                # Update column F.
+                safe_request(
+                    worksheet.update_cell,
+                    current_row,
+                    6,
+                    new_f_value
+                )
+
+                # Update column C.
+                safe_request(
+                    worksheet.update_cell,
+                    current_row,
+                    3,
+                    new_c_value
+                )
+
+                print_status(
+                    "DAY:", day_name,
+                    "ROW:", current_row,
+                    "SCHOOL:", school_amount,
+                    "OLD C:", old_c_value,
+                    "NEW C:", new_c_value,
+                    "OLD F:", old_f_value,
+                    "NEW F:", new_f_value
+                )
+
+        all_school_payments = []        
+        
+        # Calculate school payments separately for each day.
+        monday_school = sum(DAY_CONFIG["Mon"]["school_payments"])
+        all_school_payments.append(monday_school)
+        tuesday_school = sum(DAY_CONFIG["Tue"]["school_payments"])
+        all_school_payments.append(tuesday_school)
+        wednesday_school = sum(DAY_CONFIG["Wed"]["school_payments"])
+        all_school_payments.append(wednesday_school)
+        thursday_school = sum(DAY_CONFIG["Thu"]["school_payments"])
+        all_school_payments.append(thursday_school)
+        friday_school = sum(DAY_CONFIG["Fri"]["school_payments"])
+        all_school_payments.append(friday_school)
+        saturday_school = sum(DAY_CONFIG["Sat"]["school_payments"])
+        all_school_payments.append(saturday_school)
+        sunday_school = sum(DAY_CONFIG["Sun"]["school_payments"])
+        all_school_payments.append(sunday_school)
+
+        new_value_for_b_sum = sum(all_school_payments)
+
+        # ==========================================================
+        # UPDATE WEEKLY TOTALS ONCE
+        # ==========================================================
+
+        safe_request(worksheet.update_cell, 5, 2, monday + monday_school)
+        safe_request(worksheet.update_cell, 9, 2, tuesday + tuesday_school)
+        safe_request(worksheet.update_cell, 13, 2, wednesday + wednesday_school)
+        safe_request(worksheet.update_cell, 18, 2, thursday + thursday_school)
+        safe_request(worksheet.update_cell, 23, 2, friday + friday_school)
+        safe_request(worksheet.update_cell, 28, 2, saturday + saturday_school)
+        safe_request(worksheet.update_cell, 33, 2, sunday + sunday_school)
+
+        safe_request(worksheet.update_cell, 17, 17, week_statements_sum + new_value_for_b_sum)
+        safe_request(worksheet.update_cell, 20, 17, total + new_value_for_b_sum)
+        safe_request(worksheet.update_cell, 34, 2, cashtotal + new_value_for_b_sum)
+        safe_request(worksheet.update_cell, 35, 2, total + new_value_for_b_sum)
+
+        safe_request(worksheet.update_cell, 17, 10, total_sum_col10 + monday_school)
+        safe_request(worksheet.update_cell, 17, 11, total_sum_col11 + tuesday_school)
+        safe_request(worksheet.update_cell, 17, 12, total_sum_col12 + wednesday_school)
+        safe_request(worksheet.update_cell, 17, 13, total_sum_col13 + thursday_school)
+
+        # Columns N, O, P correspond to 14, 15, 16
+
+        old_value_fri = safe_float(
+            safe_request(worksheet.cell, 17, 14).value
+        )
+
+        safe_request(
+            worksheet.update_cell,
+            17,
+            14,
+            old_value_fri + friday_school
+        )
+
+        old_value_sat = safe_float(
+            safe_request(worksheet.cell, 17, 15).value
+        )
+
+        safe_request(
+            worksheet.update_cell,
+            17,
+            15,
+            old_value_sat + saturday_school
+        )
+
+        old_value_sun = safe_float(
+            safe_request(worksheet.cell, 17, 16).value
+        )
+
+        safe_request(
+            worksheet.update_cell,
+            17,
+            16,
+            old_value_sun + sunday_school
+        )
+
+
+        print_permanent_status(
+            'Monday: ', monday, '€\n',
+            'Tuesday: ', tuesday, ' €\n',
+            'Wednesday: ', wednesday, ' €\n',
+            'Thursday: ', thursday, ' €\n',
+            'Friday: ', friday, ' €\n',
+            'Saturday: ', saturday, ' €\n',
+            'Sunday: ', sunday, ' €\n',
+        )
+
+        # Update weekly totals.
+        safe_request(worksheet.update_cell, 34, 4, total_week_coffee)
+        safe_request(worksheet.update_cell, 34, 5, total_week_milkshake)
+        safe_request(worksheet.update_cell, 34, 6, total_week_remaining + new_value_for_b_sum)
 
         process_finished = True
 
@@ -1013,9 +1189,21 @@ def process_final_views_sheets(request):
         print_status(f"Connection Aborted Error: {str(e)}")
         return render(request, "final_views_sheets.html", {"message": f"Connection Aborted Error: {str(e)}"})
 
+    
     except Exception as e:
+        error_details = traceback.format_exc()
+
         print_status(f"Unexpected Error: {str(e)}")
-        return render(request, "final_views_sheets.html", {"message": f"Unexpected Error: {str(e)}"})
+        print_status(f"FULL ERROR DETAILS:\n{error_details}")
+
+        return render(
+            request,
+            "final_views_sheets.html",
+            {
+                "message": f"Unexpected Error: {str(e)}",
+                "error_details": error_details,
+            }
+        )
 
 # END OF ORIGINAL COD ETHATS WORKING WITH SCHOOL ORDER THAT GOES JUST TO ICECREAM COLUMN
 
